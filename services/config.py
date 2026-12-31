@@ -119,6 +119,13 @@ class Settings:
     stt_timeout: int = 120                     # seconds, per STT request
     llm_timeout: int = 180                     # seconds, per LLM request
 
+    # Supabase (accounts + saved history). Empty = the app runs in its original
+    # single-session mode with no accounts and no persistence.
+    supabase_url: str = ""
+    supabase_anon_key: str = ""
+    supabase_storage_bucket: str = "recordings"
+    store_audio: bool = True                   # upload clips to Supabase Storage
+
     # ----- construction -------------------------------------------------
     @classmethod
     def load(cls, overrides: dict[str, str] | None = None) -> Settings:
@@ -139,6 +146,10 @@ class Settings:
         if groq_model not in GROQ_MODELS:
             groq_model = DEFAULT_GROQ_MODEL
 
+        supabase_url = get_setting("SUPABASE_URL") or ""
+        supabase_anon = get_setting("SUPABASE_ANON_KEY") or get_setting("SUPABASE_KEY") or ""
+        store_audio_raw = (get_setting("STORE_AUDIO", "1") or "1").lower()
+
         return cls(
             groq_api_key=groq_key.strip(),
             gemini_api_key=gemini_key.strip(),
@@ -151,6 +162,10 @@ class Settings:
             max_audio_seconds=_as_int(get_setting("MAX_AUDIO_SECONDS"), 3600),
             stt_timeout=_as_int(get_setting("STT_TIMEOUT"), 120),
             llm_timeout=_as_int(get_setting("LLM_TIMEOUT"), 180),
+            supabase_url=supabase_url.strip(),
+            supabase_anon_key=supabase_anon.strip(),
+            supabase_storage_bucket=(get_setting("SUPABASE_STORAGE_BUCKET") or "recordings").strip(),
+            store_audio=store_audio_raw not in ("0", "false", "off", "no"),
         )
 
     # ----- helpers ------------------------------------------------------
@@ -164,6 +179,11 @@ class Settings:
     @property
     def has_gemini(self) -> bool:
         return bool(self.gemini_api_key)
+
+    @property
+    def has_supabase(self) -> bool:
+        """True when accounts + saved history are available."""
+        return bool(self.supabase_url and self.supabase_anon_key)
 
     def require_gemini(self) -> str:
         if not self.gemini_api_key:

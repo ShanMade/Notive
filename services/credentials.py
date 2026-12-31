@@ -27,6 +27,14 @@ TRANSCRIPTION_ENGINE = ""    # "gemini" or "groq"; empty = "gemini"
 DIARIZATION = ""             # "auto" (speaker labels) or "off"
 LANGUAGE = ""                # "auto" or an ISO-639-1 code such as "en"
 
+# --- Accounts + saved history (Supabase) ------------------------------------
+# Optional. Leave empty to run as a single-session tool. Use the anon/publishable
+# key (safe in the client); the service_role key must never be placed here.
+SUPABASE_URL = ""            # e.g. "https://xxxx.supabase.co"
+SUPABASE_ANON_KEY = ""       # anon / publishable key
+SUPABASE_STORAGE_BUCKET = "" # empty = "recordings"
+STORE_AUDIO = ""             # "1" upload clips for replay, "0" session-only
+
 # --- Limits -----------------------------------------------------------------
 MAX_UPLOAD_MB = ""           # empty = 200
 MAX_AUDIO_SECONDS = ""       # empty = 3600
