@@ -175,7 +175,6 @@ def gemini_model_options(settings: Settings) -> list[str]:
 
 def settings_popover(base: Settings) -> Settings:
     with st.popover("Settings", width="content"):
-        st.markdown("##### API keys")
         base = byok.render_key_setup(base)
 
         st.markdown("##### Transcription")
