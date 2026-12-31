@@ -1,11 +1,14 @@
-# VoiceNote AI
+# Notive
 
-**Record a conversation → get a speaker-labelled transcript → get structured meeting notes → export.**
+**Record a conversation → get a speaker-labelled transcript → get structured meeting notes → keep them in your private history.**
 
-A compact GenAI project for a university / college course demonstration. Streamlit front end,
-Google Gemini and Groq Whisper behind it, no database, no login, nothing written to disk.
+A multi-user GenAI product. Streamlit front end, Google Gemini and Groq Whisper behind it,
+with **optional accounts and saved history** powered by Supabase (free tier). Configure
+Supabase and every user gets a private, searchable history of their transcripts and notes
+(with audio replay); leave it unconfigured and Notive runs as a single-session tool that
+stores nothing — the original behaviour.
 
-**Repository:** <https://github.com/ShanMade/Voice-To-Note>
+**Repository:** <https://github.com/ShanMade/Notive>
 
 ![VoiceNote AI system architecture](docs/architecture.png)
 
@@ -147,12 +150,14 @@ the PNG.
 ## 3. Project structure
 
 ```
-Voice-To-Note/
+Notive/
 ├── app.py                          # Streamlit UI + orchestration
 ├── components/
 │   ├── recording.py                # microphone / upload
 │   ├── transcript_view.py          # legend, filter, rows
 │   ├── notes_view.py               # preview + editor
+│   ├── auth.py                     # login / signup / logout + session
+│   ├── history.py                  # saved-notes list (open / delete)
 │   ├── layout.py                   # header, status chip, stepper
 │   └── styles.py                   # design tokens + CSS
 ├── services/
@@ -166,15 +171,23 @@ Voice-To-Note/
 │   ├── pipeline.py                 # end-to-end orchestration
 │   ├── export.py                   # markdown / txt
 │   ├── models.py                   # dataclasses
+│   ├── auth.py                     # Supabase Auth operations
+│   ├── store.py                    # persistence (notes / recordings / audio)
+│   ├── supabase_client.py          # cached anon-key client
 │   ├── json_utils.py               # tolerant JSON parsing
 │   └── errors.py                   # message + hint errors
+├── supabase/
+│   └── schema.sql                  # tables + Row Level Security + storage
 ├── docs/
 │   ├── architecture.png            # system diagram
 │   ├── request-lifecycle.png       # 8-step slide strip
+│   ├── notive-roadmap.md           # prototype -> product plan
 │   └── render_architecture.py      # regenerates both
 ├── tests/
 │   ├── test_units.py               # 24 tests, no network
-│   └── test_provider_contract.py   # 4 request-shape tests
+│   ├── test_provider_contract.py   # 4 request-shape tests
+│   ├── test_store_auth.py          # 10 tests over a fake Supabase client
+│   └── test_app_auth_gate.py       # 2 headless auth-gate UI tests
 ├── .streamlit/config.toml          # theme, upload limit
 ├── requirements.txt                # pinned runtime deps
 ├── requirements-dev.txt            # pytest + ruff
@@ -258,6 +271,23 @@ other automatically.
 > Keep `services/credentials.py` out of public repos — a committed key is scraped within minutes.
 > `.env` and Streamlit Secrets are already git-ignored.
 
+### Accounts & saved history (Supabase)
+
+Optional. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` and Notive gains user accounts and a
+private, searchable history; leave them empty and it stays a single-session tool.
+
+1. Create a free project at <https://supabase.com>.
+2. **SQL Editor → New query**, paste `supabase/schema.sql`, **Run**. This creates the
+   `recordings` and `notes` tables, enables Row Level Security (each user only ever sees
+   their own rows), and a private `recordings` storage bucket for audio.
+3. **Project Settings → API**: copy the **Project URL** and the **anon / publishable** key
+   (never the `service_role` key) into `.env` or Streamlit Secrets.
+4. *(Optional)* **Authentication → Providers → Email → disable "Confirm email"** for
+   frictionless signups while testing.
+
+The client only ever holds the anon key; Row Level Security is what keeps each account's
+data private. Audio upload is controlled by `STORE_AUDIO` (`1` default, `0` = session-only).
+
 ---
 
 ## 6. Providers and limits
@@ -276,8 +306,8 @@ Long recordings are compressed to mono 16 kHz MP3 before upload so they stay ins
 
 ## 7. Deployment (Streamlit Community Cloud)
 
-1. The code is already at <https://github.com/ShanMade/Voice-To-Note> (branch `main`).
-2. <https://share.streamlit.io> → **Create app** → `ShanMade/Voice-To-Note` → branch `main`
+1. The code is at <https://github.com/ShanMade/Notive> (branch `main`).
+2. <https://share.streamlit.io> → **Create app** → `ShanMade/Notive` → branch `main`
    → main file `app.py`.
 3. **Advanced settings → Python 3.11** (the repo ships `runtime.txt`).
 4. **Secrets**:
@@ -289,6 +319,12 @@ Long recordings are compressed to mono 16 kHz MP3 before upload so they stay ins
    GROQ_MODEL = "whisper-large-v3-turbo"
    TRANSCRIPTION_ENGINE = "gemini"
    DIARIZATION = "auto"
+
+   # Accounts + saved history (optional — omit to run single-session)
+   SUPABASE_URL = "https://xxxx.supabase.co"
+   SUPABASE_ANON_KEY = "sb_publishable_..."
+   SUPABASE_STORAGE_BUCKET = "recordings"
+   STORE_AUDIO = "1"
    ```
 
 5. Deploy, open the URL (HTTPS), allow the microphone.
@@ -304,7 +340,7 @@ before class.
 pip install -r requirements-dev.txt
 python -m compileall -q app.py services components   # syntax / imports
 ruff check .                                         # lint (clean)
-python -m pytest -q                                  # 28 tests
+python -m pytest -q                                  # 40 tests
 streamlit run app.py                                 # boots, /_stcore/health = ok
 ```
 
