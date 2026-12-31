@@ -15,7 +15,7 @@ import html
 
 import streamlit as st
 
-from components import auth, history, layout, notes_view, recording, styles, transcript_view
+from components import auth, byok, history, layout, notes_view, recording, styles, transcript_view
 from services import store
 from services.audio import AudioPayload, human_duration
 from services.config import GROQ_MODELS, TRANSCRIPTION_ENGINES, Settings
@@ -175,6 +175,9 @@ def gemini_model_options(settings: Settings) -> list[str]:
 
 def settings_popover(base: Settings) -> Settings:
     with st.popover("Settings", width="content"):
+        st.markdown("##### API keys")
+        base = byok.render_key_setup(base)
+
         st.markdown("##### Transcription")
         engine = st.segmented_control(
             "Provider",
@@ -609,7 +612,7 @@ def main() -> None:
     init_state()
     styles.inject()
 
-    base = Settings.load()
+    base = byok.apply_browser_keys(Settings.load())
     auth.ensure_session()
 
     # When accounts are available, require sign-in before the workspace.

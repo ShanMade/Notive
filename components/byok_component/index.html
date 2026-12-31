@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    :root { color-scheme: light dark; font-family: sans-serif; }
+    body { margin: 0; padding: 10px; box-sizing: border-box; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 8px 0 4px; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #aaa; border-radius: 6px; }
+    .row { display: flex; gap: 8px; margin-top: 12px; }
+    button { border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+    .save { background: #2563eb; color: white; }
+    .clear { background: #e5e7eb; color: #111827; }
+    p { color: #6b7280; font-size: 12px; margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <label for="gemini">Google Gemini API key</label>
+  <input id="gemini" type="password" autocomplete="off" placeholder="AIza...">
+  <label for="groq">Groq API key</label>
+  <input id="groq" type="password" autocomplete="off" placeholder="gsk_...">
+  <div class="row">
+    <button id="save" class="save" type="button">Save in this browser</button>
+    <button id="clear" class="clear" type="button">Remove keys</button>
+  </div>
+  <p>Keys are stored only in this browser's local storage and are used for this session.</p>
+
+  <script>
+    const gemini = document.getElementById("gemini");
+    const groq = document.getElementById("groq");
+
+    function send(payload) {
+      window.parent.Streamlit.setComponentValue(payload);
+    }
+
+    function emitSaved(cleared = false) {
+      const payload = {
+        gemini_api_key: cleared ? "" : gemini.value.trim(),
+        groq_api_key: cleared ? "" : groq.value.trim(),
+        cleared
+      };
+      if (!cleared) {
+        localStorage.setItem("notive.gemini_api_key", payload.gemini_api_key);
+        localStorage.setItem("notive.groq_api_key", payload.groq_api_key);
+      } else {
+        localStorage.removeItem("notive.gemini_api_key");
+        localStorage.removeItem("notive.groq_api_key");
+      }
+      send(payload);
+    }
+
+    document.getElementById("save").addEventListener("click", () => emitSaved(false));
+    document.getElementById("clear").addEventListener("click", () => emitSaved(true));
+
+    function onData(event) {
+      if (event.data && event.data.type === "streamlit:render") {
+        window.parent.Streamlit.setFrameHeight(document.body.scrollHeight + 20);
+      }
+    }
+    window.addEventListener("message", onData);
+
+    const savedGemini = localStorage.getItem("notive.gemini_api_key") || "";
+    const savedGroq = localStorage.getItem("notive.groq_api_key") || "";
+    if (savedGemini || savedGroq) {
+      send({
+        gemini_api_key: savedGemini,
+        groq_api_key: savedGroq,
+        cleared: false
+      });
+    }
+    window.parent.Streamlit.setFrameHeight(document.body.scrollHeight + 20);
+  </script>
+</body>
+</html>

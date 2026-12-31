@@ -236,7 +236,14 @@ without HTTPS. ffmpeg needs no manual install — `imageio-ffmpeg` ships a stati
 
 ## 5. Configuration
 
-**Backend only** — the interface never displays keys, provider names or environment variables.
+The app supports browser-local Bring Your Own Key (BYOK). Open **Settings** and save a
+Gemini and/or Groq key; the key is stored in that browser's local storage, loaded once,
+and sent directly to the selected AI provider from the app session. It is not written to
+the repository, `.env`, Streamlit secrets or the app database. Use **Remove keys** to delete
+it from the browser.
+
+Backend keys remain supported for self-hosted deployments and are used only when no
+browser key is present. The interface never displays saved key values.
 
 Resolution order: `.env` / environment → Streamlit secrets → `services/credentials.py`.
 
