@@ -241,6 +241,36 @@ def inject() -> None:
   }
   .vn-footer b { color: var(--vn-muted); font-weight: 600; }
 
+  /* Auth / landing ----------------------------------------------------- */
+  .vn-auth-hero { text-align: center; padding: 0.4rem 0 1.5rem; }
+  .vn-auth-mark {
+    width: 52px; height: 52px; margin: 0 auto 0.7rem; border-radius: 15px;
+    display: grid; place-items: center; font-size: 1.6rem;
+    background: linear-gradient(160deg, #22252c 0%, #0f1115 100%);
+    box-shadow: 0 2px 6px rgba(15, 17, 21, 0.22);
+  }
+  .vn-auth-word {
+    font-size: 0.95rem; font-weight: 700; letter-spacing: 0.02em;
+    color: var(--vn-ink); margin-bottom: 0.9rem;
+  }
+  .vn-auth-hero h1 {
+    font-size: 1.9rem; font-weight: 680; letter-spacing: -0.03em; line-height: 1.15;
+    color: var(--vn-ink); margin: 0 auto 0.6rem; max-width: 22ch;
+  }
+  .vn-auth-hero p {
+    font-size: 0.95rem; line-height: 1.62; color: #6b7280;
+    max-width: 46ch; margin: 0 auto;
+  }
+  .vn-auth-foot {
+    text-align: center; font-size: 0.76rem; color: var(--vn-faint);
+    margin-top: 1.1rem; max-width: 44ch; margin-left: auto; margin-right: auto;
+  }
+
+  /* History rows ------------------------------------------------------- */
+  .vn-hist { display: flex; flex-direction: column; gap: 2px; padding: 0.15rem 0; }
+  .vn-hist b { color: var(--vn-ink); font-weight: 600; font-size: 0.9rem; }
+  .vn-hist-meta { font-size: 0.74rem; color: var(--vn-muted); }
+
   @media (max-width: 860px) {
     .block-container { padding: 1rem 1.1rem 2.2rem; }
     .vn-trow { grid-template-columns: 1fr; gap: 0.15rem; }

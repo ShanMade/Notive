@@ -15,7 +15,8 @@ import html
 
 import streamlit as st
 
-from components import layout, notes_view, recording, styles, transcript_view
+from components import auth, history, layout, notes_view, recording, styles, transcript_view
+from services import store
 from services.audio import AudioPayload, human_duration
 from services.config import GROQ_MODELS, TRANSCRIPTION_ENGINES, Settings
 from services.errors import AudioError, MissingKeyError, VoiceNoteError
@@ -58,10 +59,11 @@ STATE_DEFAULTS = {
     "notes_error": None,
     "notes_edit": False,
     "rec_nonce": 0,
+    "saved_note_id": None,
 }
 
 st.set_page_config(
-    page_title="VoiceNote AI",
+    page_title="Notive",
     page_icon="🎙️",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -84,6 +86,7 @@ def reset_results(*, clear_audio: bool = True) -> None:
     st.session_state.notes_edit = False
     st.session_state.transcription_error = None
     st.session_state.processed_signature = None
+    st.session_state.saved_note_id = None
     if clear_audio:
         st.session_state.audio_state = None
         st.session_state.audio_sha = None
@@ -98,6 +101,41 @@ def current_audio() -> AudioPayload | None:
 def current_transcript() -> Transcript | None:
     state = st.session_state.transcript_state
     return Transcript.from_dict(state) if state else None
+
+
+def current_notes() -> Notes | None:
+    state = st.session_state.notes_state
+    return Notes.from_dict(state) if state else None
+
+
+def persist_current() -> None:
+    """Save or update the current clip in the signed-in user's history.
+
+    No-op when signed out or when Supabase is not configured, so the app keeps
+    working as a single-session tool in that case.
+    """
+    user = auth.current_user()
+    if user is None or not store.is_available():
+        return
+    transcript = current_transcript()
+    if transcript is None:
+        return
+    notes = current_notes() or Notes(title="Untitled note")
+    payload = current_audio()
+    saved_id = st.session_state.get("saved_note_id")
+    if saved_id:
+        store.update_note(user.id, saved_id, notes=notes, title=notes.title)
+        return
+    result = store.save_note(
+        user_id=user.id,
+        transcript=transcript,
+        notes=notes,
+        filename=payload.filename if payload else "recording.wav",
+        mime=payload.mime if payload else "audio/wav",
+        audio=payload.data if payload else None,
+    )
+    if result.ok and result.note_id:
+        st.session_state.saved_note_id = result.note_id
 
 
 def show_error(exc: Exception) -> None:
@@ -213,6 +251,7 @@ def render_topbar(base: Settings) -> Settings:
         layout.status(label, state)
     with action_col:
         with right_aligned():
+            auth.user_menu()
             settings = settings_popover(base)
             if st.button("New session", width="content", help="Clear this session"):
                 reset_results(clear_audio=True)
@@ -252,6 +291,7 @@ def handle_capture(capture: recording.Capture | None, settings: Settings) -> Non
     st.session_state.notes_edit = False
     st.session_state.transcription_error = None
     st.session_state.processed_signature = None
+    st.session_state.saved_note_id = None
     st.session_state.rec_nonce += 1
 
 
@@ -290,6 +330,7 @@ def run_transcription(payload: AudioPayload, settings: Settings) -> None:
     st.session_state.transcription_error = None
     st.session_state.notes_state = None
     st.session_state.notes_error = None
+    persist_current()
     st.toast("Transcript ready")
     st.rerun()
 
@@ -345,6 +386,7 @@ def run_note_generation(transcript: Transcript, settings: Settings) -> None:
     st.session_state.notes_version += 1
     st.session_state.notes_error = None
     st.session_state.notes_edit = False
+    persist_current()
     st.toast("Notes ready")
 
 
@@ -479,6 +521,7 @@ def render_notes_section(settings: Settings, transcript: Transcript) -> Notes | 
         with actions, right_aligned():
             if st.button("Done editing", type="primary", width="content"):
                 st.session_state.notes_edit = False
+                persist_current()
                 st.rerun()
         with st.container(border=True):
             layout.card_marker()
@@ -567,11 +610,21 @@ def main() -> None:
     styles.inject()
 
     base = Settings.load()
+    auth.ensure_session()
+
+    # When accounts are available, require sign-in before the workspace.
+    if base.has_supabase and not auth.is_signed_in():
+        auth.render_auth_screen()
+        return
+
     settings = render_topbar(base)
 
     _label, _state, active = pipeline_state()
     layout.steps(active)
     layout.rule("0.65rem")
+
+    if base.has_supabase and auth.is_signed_in():
+        history.render_history(settings)
 
     if current_audio() is None and current_transcript() is None:
         render_intro()
