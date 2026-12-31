@@ -308,7 +308,7 @@ Long recordings are compressed to mono 16 kHz MP3 before upload so they stay ins
 
 1. The code is at <https://github.com/ShanMade/Notive> (branch `main`).
 2. <https://share.streamlit.io> → **Create app** → `ShanMade/Notive` → branch `main`
-   → main file `app.py`.
+   → main file `app.py` (or `streamlit_app.py`, kept as a compatibility entry point).
 3. **Advanced settings → Python 3.11** (the repo ships `runtime.txt`).
 4. **Secrets**:
 
